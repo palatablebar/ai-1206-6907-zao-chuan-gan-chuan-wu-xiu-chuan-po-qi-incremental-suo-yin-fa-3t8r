@@ -1,0 +1,15 @@
+{
+  "policy_id": "yard-drydock-policy-2026q4",
+  "rrf_k": 60.0,
+  "route_weights": {
+    "rule_inv_idx": 0.62,
+    "condition_match": 0.38
+  },
+  "ips_min_propensity": 0.15,
+  "softmax_temperature": 1.25,
+  "draft_buckets_m": [6.0, 9.5, 13.0, 17.5, 22.0],
+  "max_vessel_draft_m": 24.0,
+  "max_keel_load_ton_per_m": 280.0,
+  "typhoon_risk_penalty": 0.35,
+  "eval_top_k": 5
+}

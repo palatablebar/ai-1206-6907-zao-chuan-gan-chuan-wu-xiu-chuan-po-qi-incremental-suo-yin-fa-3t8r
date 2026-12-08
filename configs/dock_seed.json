@@ -1,0 +1,84 @@
+{
+  "yard_code": "NANTONG-DOCKYARD-NO3",
+  "initial_generation": "gen-20261206-0001",
+  "bays": [
+    {
+      "bay_id": "DOCK-1A",
+      "dock_no": "DOCK-1",
+      "max_length_m": 320.0,
+      "max_beam_m": 54.0,
+      "max_draft_m": 13.5,
+      "keel_capacity_tpm": 195.0,
+      "crane_tonnage": 350.0,
+      "shore_power_kv": 10.0,
+      "coating_humidity_max": 75.0,
+      "tug_slots": 4,
+      "default_position": 1
+    },
+    {
+      "bay_id": "DOCK-1B",
+      "dock_no": "DOCK-1",
+      "max_length_m": 280.0,
+      "max_beam_m": 46.0,
+      "max_draft_m": 11.8,
+      "keel_capacity_tpm": 160.0,
+      "crane_tonnage": 240.0,
+      "shore_power_kv": 6.6,
+      "coating_humidity_max": 70.0,
+      "tug_slots": 3,
+      "default_position": 2
+    },
+    {
+      "bay_id": "DOCK-2A",
+      "dock_no": "DOCK-2",
+      "max_length_m": 395.0,
+      "max_beam_m": 66.0,
+      "max_draft_m": 18.2,
+      "keel_capacity_tpm": 255.0,
+      "crane_tonnage": 600.0,
+      "shore_power_kv": 10.0,
+      "coating_humidity_max": 68.0,
+      "tug_slots": 6,
+      "default_position": 3
+    },
+    {
+      "bay_id": "DOCK-2B",
+      "dock_no": "DOCK-2",
+      "max_length_m": 240.0,
+      "max_beam_m": 40.0,
+      "max_draft_m": 9.4,
+      "keel_capacity_tpm": 130.0,
+      "crane_tonnage": 180.0,
+      "shore_power_kv": 6.6,
+      "coating_humidity_max": 78.0,
+      "tug_slots": 2,
+      "default_position": 4
+    },
+    {
+      "bay_id": "DOCK-3A",
+      "dock_no": "DOCK-3",
+      "max_length_m": 350.0,
+      "max_beam_m": 58.0,
+      "max_draft_m": 15.6,
+      "keel_capacity_tpm": 225.0,
+      "crane_tonnage": 450.0,
+      "shore_power_kv": 10.0,
+      "coating_humidity_max": 72.0,
+      "tug_slots": 5,
+      "default_position": 5
+    },
+    {
+      "bay_id": "DOCK-3B",
+      "dock_no": "DOCK-3",
+      "max_length_m": 210.0,
+      "max_beam_m": 34.0,
+      "max_draft_m": 8.2,
+      "keel_capacity_tpm": 110.0,
+      "crane_tonnage": 120.0,
+      "shore_power_kv": 3.3,
+      "coating_humidity_max": 80.0,
+      "tug_slots": 2,
+      "default_position": 6
+    }
+  ]
+}

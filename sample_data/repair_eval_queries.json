@@ -1,0 +1,35 @@
+{
+  "eval_suite": "drydock-offline-bench-2026q4",
+  "k": 3,
+  "queries": [
+    {
+      "query_id": "Q-CAPE-BULK",
+      "ranked_slot_ids": ["SLOT-2A-W49", "SLOT-3A-W49", "SLOT-1A-W49"],
+      "relevance": {
+        "SLOT-2A-W49": 3,
+        "SLOT-3A-W49": 2,
+        "SLOT-1A-W49": 1
+      }
+    },
+    {
+      "query_id": "Q-PANAMAX-VALVE",
+      "ranked_slot_ids": ["SLOT-1B-W49", "SLOT-2B-W49", "SLOT-3A-W49"],
+      "relevance": {
+        "SLOT-2B-W49": 2,
+        "SLOT-1B-W49": 1
+      }
+    },
+    {
+      "query_id": "Q-EMPTY-POOL-TYPHOON",
+      "ranked_slot_ids": [],
+      "relevance": {
+        "SLOT-1A-W49": 2
+      }
+    },
+    {
+      "query_id": "Q-ZERO-RELEVANT-ULTRA",
+      "ranked_slot_ids": ["SLOT-2A-W49", "SLOT-3A-W49"],
+      "relevance": {}
+    }
+  ]
+}

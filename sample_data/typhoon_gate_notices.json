@@ -1,0 +1,35 @@
+{
+  "revocation_batch_id": "TYPHOON-MANGKHUT-REV-20261206",
+  "notices": [
+    {
+      "notice_id": "REV-TYPHOON-01",
+      "reason": "typhoon_delay",
+      "typhoon_name": "KROSA",
+      "bay_id": "DOCK-1A",
+      "slot_id": "SLOT-1A-W49",
+      "start_ts": 1765040000,
+      "end_ts": 1765126400,
+      "severity": "RED"
+    },
+    {
+      "notice_id": "REV-GATE-02",
+      "reason": "gate_overhaul",
+      "typhoon_name": "",
+      "bay_id": "DOCK-3B",
+      "slot_id": "",
+      "start_ts": 1765172800,
+      "end_ts": 1765259200,
+      "severity": "AMBER"
+    },
+    {
+      "notice_id": "REV-GATE-ADJACENT",
+      "reason": "gate_overhaul",
+      "typhoon_name": "",
+      "bay_id": "DOCK-2B",
+      "slot_id": "",
+      "start_ts": 1765086400,
+      "end_ts": 1765172800,
+      "severity": "INFO"
+    }
+  ]
+}

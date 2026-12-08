@@ -1,0 +1,17 @@
+services:
+  drydock-bay-index:
+    build: .
+    ports:
+      - "19407:8000"
+    env_file:
+      - .env.example
+    environment:
+      DRYDOCK_HOST: "0.0.0.0"
+      DRYDOCK_PORT: "8000"
+      DRYDOCK_DB_PATH: "/tmp/drydock_bay_index.sqlite"
+      DRYDOCK_LEDGER_PATH: "/tmp/drydock_audit_ledger.json"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
