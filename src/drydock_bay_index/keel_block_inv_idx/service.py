@@ -53,9 +53,15 @@ class KeelBlockInvertedIndex:
         self,
         new_config_hash: str,
         new_draft_buckets_m: Sequence[float] | None = None,
+        *,
+        force: bool = False,
     ) -> bool:
-        """当上游配置指纹变动时清空分段查询缓存并标记段状态失效。"""
-        if new_config_hash == self._config_hash and new_draft_buckets_m is None:
+        """当上游配置指纹变动时清空分段查询缓存并标记段状态失效。
+
+        ``force=True`` 用于世代回滚/切换：即使 config_hash 与目标世代相同，
+        世代档期刻度变化也必须让旧倒排查询缓存失效。
+        """
+        if not force and new_config_hash == self._config_hash and new_draft_buckets_m is None:
             return False
         self._config_hash = new_config_hash
         if new_draft_buckets_m is not None:
@@ -64,6 +70,13 @@ class KeelBlockInvertedIndex:
         self._query_cache.clear()
         self._merged_segment = None
         return True
+
+    def clear_query_cache(self) -> int:
+        """无条件清空倒排查询缓存（保留已构建段）。"""
+        cleared = len(self._query_cache)
+        self._query_cache.clear()
+        self._cache_valid = False
+        return cleared
 
     def _build_terms_for_slot(self, slot: IndexedBaySlot) -> list[str]:
         bay = slot.bay_spec

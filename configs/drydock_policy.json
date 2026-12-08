@@ -11,5 +11,20 @@
   "max_vessel_draft_m": 24.0,
   "max_keel_load_ton_per_m": 280.0,
   "typhoon_risk_penalty": 0.35,
-  "eval_top_k": 5
+  "eval_top_k": 5,
+  "humidity_margin_weight": 0.35,
+  "yield_index_weight": 1.2,
+  "urgency_boost": 2.5,
+  "urgency_horizon_seconds": 259200,
+  "board_reference_ts": 1765000000,
+  "humidity_headroom_full_scale": 10.0,
+  "coating_work_tags": [
+    "hull_blasting",
+    "anti_fouling",
+    "coating",
+    "coating_application",
+    "paint",
+    "spray_painting",
+    "blast_paint"
+  ]
 }

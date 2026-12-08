@@ -7,12 +7,13 @@ from .contracts import (
     BerthRecallResult,
     VesselQuerySpec,
 )
-from .service import BerthSlotRetriever, fuse_rrf_with_ips
+from .service import BerthSlotRetriever, compute_berth_yield_index, fuse_rrf_with_ips
 
 __all__ = [
     "BerthRecallCandidate",
     "BerthRecallResult",
     "BerthSlotRetriever",
     "VesselQuerySpec",
+    "compute_berth_yield_index",
     "fuse_rrf_with_ips",
 ]

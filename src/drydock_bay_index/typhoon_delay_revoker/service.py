@@ -29,6 +29,12 @@ class TyphoonDelayRevoker:
     def __init__(self) -> None:
         self._tombstones: dict[str, RevocationTombstone] = {}
         self._batch_index: dict[str, list[str]] = {}
+        # 墓碑状态版本号：任何生效/失效变更都单调递增，供召回缓存键感知防台限制变化。
+        self._revision = 0
+
+    @property
+    def revision(self) -> int:
+        return self._revision
 
     def apply_revocation_batch(
         self,
@@ -70,12 +76,23 @@ class TyphoonDelayRevoker:
             if notice_id not in self._batch_index[batch_id]:
                 self._batch_index[batch_id].append(notice_id)
             result.applied_tombstones.append(tombstone)
+        if result.applied_tombstones:
+            self._revision += 1
         return result
 
     def rollback_batch(self, batch_id: str) -> list[str]:
         """撤回指定撤单批次的所有墓碑标记（用于台风改道解除滞港）。"""
+        return self.deactivate_notices(self._batch_index.get(batch_id, []))
+
+    def deactivate_notices(self, notice_ids: Sequence[str]) -> list[str]:
+        """按 notice_id 选择性失效墓碑；未命中或已失效的通知不计入返回。
+
+        台风改道时可只解除台风滞港通知（如 REV-TYPHOON-01），
+        坞门检修等仍有效的防台限制继续以 active 墓碑参与半开窗冲突过滤。
+        """
         reverted: list[str] = []
-        for notice_id in self._batch_index.get(batch_id, []):
+        for raw_id in notice_ids:
+            notice_id = str(raw_id).strip()
             stone = self._tombstones.get(notice_id)
             if stone is not None and stone.active:
                 self._tombstones[notice_id] = RevocationTombstone(
@@ -90,7 +107,13 @@ class TyphoonDelayRevoker:
                     active=False,
                 )
                 reverted.append(notice_id)
+        if reverted:
+            self._revision += 1
         return reverted
+
+    def active_notice_ids(self) -> list[str]:
+        """当前仍生效的防台撤单通知 ID（按时间与 ID 确定性排序）。"""
+        return [stone.notice_id for stone in self.active_tombstones()]
 
     def active_tombstones(self) -> list[RevocationTombstone]:
         return [

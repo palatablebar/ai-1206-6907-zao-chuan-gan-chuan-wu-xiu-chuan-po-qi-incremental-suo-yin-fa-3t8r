@@ -16,6 +16,7 @@ ROUTE_CATALOG = [
     {"method": "POST", "path": "/api/v1/index/build", "description": "Build and merge keel-block inverted index segments"},
     {"method": "POST", "path": "/api/v1/typhoon/revoke", "description": "Apply typhoon/gate half-open window revocations"},
     {"method": "POST", "path": "/api/v1/berths/search", "description": "Multi-route RRF berth recall and yield ranking"},
+    {"method": "POST", "path": "/api/v1/dispatch/board", "description": "Post-typhoon-reroute rollback dispatch recommendation board with reasons"},
     {"method": "POST", "path": "/api/v1/generations/switch", "description": "Optimistic-locked generation pointer switch"},
     {"method": "POST", "path": "/api/v1/generations/rollback", "description": "Rollback to an earlier clean dock generation"},
     {"method": "GET", "path": "/api/v1/audit/ledger", "description": "Inspect hash-chained audit ledger summary"},
@@ -121,6 +122,19 @@ class DrydockRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/v1/berths/search":
                 include_blocked = bool(body.get("include_blocked", False))
                 self._send_json(HTTPStatus.OK, disp.search_and_rank(body, include_blocked=include_blocked))
+                return
+
+            if path == "/api/v1/dispatch/board":
+                result = disp.run_board_scenario(
+                    query_payload=body.get("query"),
+                    output_dir=body.get("output_dir"),
+                    include_concurrency_drill=bool(body.get("include_concurrency_drill", True)),
+                    reference_ts=body.get("reference_ts", 1765000000),
+                    urgency_horizon_s=float(body.get("urgency_horizon_seconds", 259200)),
+                    target_generation_id=str(body.get("target_generation_id", "gen-20261206-0002")),
+                    write_artifacts=bool(body.get("write_artifacts", bool(body.get("output_dir")))),
+                )
+                self._send_json(HTTPStatus.OK, result)
                 return
 
             if path == "/api/v1/generations/switch":

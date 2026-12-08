@@ -150,6 +150,21 @@ class DockGenController:
             target_hash, invalidated = self.propagate_config_update(updated_policy, operator=operator)
             self.store.update_active_config_hash(target_hash)
 
+        # 世代指针已在 WAL 事务中切换：无论 config_hash 是否变化，目标世代档期刻度
+        # 都可能与旧召回不同，必须强制清空倒排查询缓存与多路召回缓存并登记新世代刻度，
+        # 保证同一问单只会按目标世代档期重排，而不会命中旧召回。
+        if (
+            "keel_block_inv_idx" not in invalidated
+            and self.index_service.invalidate_by_config_hash(target_hash, force=True)
+        ):
+            invalidated.append("keel_block_inv_idx")
+        if (
+            "berth_slot_retriever" not in invalidated
+            and self.retriever_service.invalidate_by_config_hash(target_hash, force=True)
+        ):
+            invalidated.append("berth_slot_retriever")
+        self.retriever_service.mark_generation_epoch(new_gen_id, int(new_ptr["version"]))
+
         self.audit_store.record_voucher(
             action="PUBLISH",
             generation_id=new_gen_id,
@@ -221,18 +236,20 @@ class DockGenController:
 
         restored_hash = str(target_record["config_hash"])
         invalidated: list[str] = []
-        if restored_hash != self._config_hash:
-            self._config_hash = restored_hash
-            if self.index_service.invalidate_by_config_hash(restored_hash):
-                invalidated.append("keel_block_inv_idx")
-            if self.retriever_service.invalidate_by_config_hash(restored_hash):
-                invalidated.append("berth_slot_retriever")
-            if self.audit_store.invalidate_by_config_hash(
-                restored_hash,
-                generation_id=target_gen_id,
-                version=int(new_ptr["version"]),
-            ):
-                invalidated.append("drydock_audit_store")
+        # 回滚成功即把控制器指纹对齐到目标世代；即使 hash 与当前相同（同档重指），
+        # 也必须强制失效索引段查询缓存与召回缓存，让旧召回全部作废。
+        self._config_hash = restored_hash
+        if self.index_service.invalidate_by_config_hash(restored_hash, force=True):
+            invalidated.append("keel_block_inv_idx")
+        if self.retriever_service.invalidate_by_config_hash(restored_hash, force=True):
+            invalidated.append("berth_slot_retriever")
+        self.retriever_service.mark_generation_epoch(target_gen_id, int(new_ptr["version"]))
+        if self.audit_store.invalidate_by_config_hash(
+            restored_hash,
+            generation_id=target_gen_id,
+            version=int(new_ptr["version"]),
+        ):
+            invalidated.append("drydock_audit_store")
 
         self.audit_store.record_voucher(
             action="ROLLBACK",

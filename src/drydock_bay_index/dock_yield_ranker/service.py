@@ -3,16 +3,30 @@ from __future__ import annotations
 import math
 from typing import Sequence
 
-from drydock_bay_index.berth_slot_retriever.contracts import BerthRecallCandidate
+from drydock_bay_index.berth_slot_retriever.contracts import BerthRecallCandidate, VesselQuerySpec
 
 from .contracts import (
+    DEFAULT_COATING_WORK_TAGS,
     BatchInvariantScore,
     PaddedYieldSample,
+    RankingContext,
     RankedBerthCandidate,
     YieldRankReport,
+    compute_start_urgency,
 )
 
 _STEP_WEIGHTS = (0.42, 0.28, 0.18, 0.12)
+
+# 湿度余量在精排 logit 中的截断区间（RH 百分点），避免极端配置压垮其他特征域。
+HUMIDITY_HEADROOM_CLIP_LOW = -10.0
+HUMIDITY_HEADROOM_CLIP_HIGH_DEFAULT = 15.0
+
+# 精排新增权衡项的默认系数（logit 单位）。
+DEFAULT_HUMIDITY_LOGIT_WEIGHT = 0.35
+DEFAULT_YIELD_LOGIT_WEIGHT = 1.2
+DEFAULT_URGENCY_BOOST = 2.5
+# 非涂装单保留的基础湿度权重比例（湿度仍是泊位工况特征，但不随开工紧迫度放大）。
+NON_COATING_HUMIDITY_FACTOR = 0.5
 
 
 def stable_logsumexp(logits: Sequence[float]) -> float:
@@ -115,15 +129,117 @@ def compute_batch_yield_scores(
 
 
 class DockYieldRanker:
-    """船坞泊位精排打分器：融合数值稳定 Softmax 校准与批不变性特征归约。"""
+    """船坞泊位精排打分器：融合数值稳定 Softmax 校准、批不变性特征归约，
 
-    def __init__(self, temperature: float = 1.25, typhoon_risk_penalty: float = 0.35) -> None:
+    以及“产值能力 × 涂装湿度余量 × 开工紧迫度”的调度权衡。
+
+    湿度余量 ``humidity_headroom`` 以正系数进入候选 logit：即使只改变湿度余量，
+    涂装单的精排得分也必然变化；涂装单的湿度系数随开工紧迫度 u∈[0,1] 放大。
+    """
+
+    def __init__(
+        self,
+        temperature: float = 1.25,
+        typhoon_risk_penalty: float = 0.35,
+        *,
+        humidity_weight: float = DEFAULT_HUMIDITY_LOGIT_WEIGHT,
+        yield_weight: float = DEFAULT_YIELD_LOGIT_WEIGHT,
+        urgency_boost: float = DEFAULT_URGENCY_BOOST,
+        reference_ts: int | float | None = None,
+        urgency_horizon_s: float = 259200.0,
+        coating_tags: Sequence[str] = DEFAULT_COATING_WORK_TAGS,
+        humidity_headroom_clip: float = HUMIDITY_HEADROOM_CLIP_HIGH_DEFAULT,
+    ) -> None:
         if temperature <= 0.0:
             raise ValueError("temperature must be positive")
+        if humidity_weight < 0.0 or yield_weight < 0.0 or urgency_boost < 0.0:
+            raise ValueError("weights and urgency_boost must be non-negative")
+        if urgency_horizon_s <= 0.0:
+            raise ValueError("urgency_horizon_s must be positive")
         self.temperature = float(temperature)
         self.typhoon_risk_penalty = float(typhoon_risk_penalty)
+        self.humidity_weight = float(humidity_weight)
+        self.yield_weight = float(yield_weight)
+        self.urgency_boost = float(urgency_boost)
+        self.reference_ts = reference_ts
+        self.urgency_horizon_s = float(urgency_horizon_s)
+        self.coating_tags = tuple(str(t) for t in coating_tags)
+        self.humidity_headroom_clip = float(humidity_headroom_clip)
 
-    def candidate_logit(self, cand: BerthRecallCandidate) -> float:
+    def build_context(
+        self,
+        query: VesselQuerySpec | None = None,
+        context: RankingContext | VesselQuerySpec | None = None,
+        reference_ts: int | float | None = None,
+    ) -> RankingContext:
+        """构造本轮打分上下文：显式 RankingContext 优先；传入 VesselQuerySpec 时自动归一。"""
+        if isinstance(context, RankingContext):
+            return context
+        if isinstance(context, VesselQuerySpec):
+            return RankingContext.from_query(
+                context,
+                reference_ts=self.reference_ts if reference_ts is None else reference_ts,
+                urgency_horizon_s=self.urgency_horizon_s,
+            )
+        ref = self.reference_ts if reference_ts is None else reference_ts
+        if query is not None:
+            return RankingContext.from_query(
+                query,
+                reference_ts=ref,
+                urgency_horizon_s=self.urgency_horizon_s,
+            )
+        return RankingContext(
+            reference_ts=ref,
+            urgency_horizon_s=self.urgency_horizon_s,
+            coating_order=None,
+        )
+
+    def _coerce_context(
+        self, context: RankingContext | VesselQuerySpec | None
+    ) -> RankingContext | None:
+        if context is None or isinstance(context, RankingContext):
+            return context
+        if isinstance(context, VesselQuerySpec):
+            return self.build_context(query=context)
+        return context  # type: ignore[return-value]
+
+    def urgency_for(self, context: RankingContext | None) -> float:
+        if context is None:
+            return compute_start_urgency(None, None, self.urgency_horizon_s)
+        return context.urgency()
+
+    def effective_humidity_coefficient(
+        self, context: RankingContext | VesselQuerySpec | None
+    ) -> float:
+        """湿度余量进入 logit 的有效系数：涂装单按紧迫度放大，非涂装单保留基础权重。"""
+        context = self._coerce_context(context)
+        base_w = self.humidity_weight
+        if context is not None and context.humidity_weight is not None:
+            base_w = float(context.humidity_weight)
+        if context is None:
+            # 无问单上下文的单候选打分（如单元级不变量检验）：基础湿度项始终生效。
+            return base_w
+        boost = self.urgency_boost
+        if context.urgency_boost is not None:
+            boost = float(context.urgency_boost)
+        urgency = context.urgency()
+        if context.is_coating(self.coating_tags):
+            return base_w * (1.0 + boost * urgency)
+        return base_w * NON_COATING_HUMIDITY_FACTOR
+
+    def clipped_humidity_headroom(self, cand: BerthRecallCandidate) -> float:
+        return max(
+            HUMIDITY_HEADROOM_CLIP_LOW,
+            min(float(cand.humidity_headroom), self.humidity_headroom_clip),
+        )
+
+    def score_components(
+        self,
+        cand: BerthRecallCandidate,
+        context: RankingContext | VesselQuerySpec | None = None,
+    ) -> dict[str, float]:
+        """返回 logit 各组成项，供榜单写明推荐理由与回归核对。"""
+        context = self._coerce_context(context)
         base = (
             18.0 * cand.rrf_fused_score
             + 0.35 * min(max(cand.draft_margin_m, 0.0), 10.0)
@@ -131,14 +247,41 @@ class DockYieldRanker:
             + 0.008 * min(max(cand.crane_margin_t, 0.0), 250.0)
             + 0.40 * cand.tag_overlap_ratio
         )
-        if cand.typhoon_blocked:
-            base -= 10.0 * self.typhoon_risk_penalty
-        return base
+        yield_w = self.yield_weight
+        if context is not None and context.yield_weight is not None:
+            yield_w = float(context.yield_weight)
+        yield_term = yield_w * (float(cand.yield_index) / 100.0)
+        humidity_value = self.clipped_humidity_headroom(cand)
+        humidity_coef = self.effective_humidity_coefficient(context)
+        humidity_term = humidity_coef * humidity_value
+        typhoon_term = -10.0 * self.typhoon_risk_penalty if cand.typhoon_blocked else 0.0
+        return {
+            "rrf_and_capacity_base": base,
+            "yield_value_term": yield_term,
+            "yield_index": float(cand.yield_index),
+            "humidity_headroom_clipped": humidity_value,
+            "humidity_coefficient": humidity_coef,
+            "humidity_margin_term": humidity_term,
+            "typhoon_penalty_term": typhoon_term,
+            "urgency": self.urgency_for(context),
+            "final_logit": base + yield_term + humidity_term + typhoon_term,
+        }
+
+    def candidate_logit(
+        self,
+        cand: BerthRecallCandidate,
+        context: RankingContext | VesselQuerySpec | None = None,
+    ) -> float:
+        components = self.score_components(cand, context)
+        return float(components["final_logit"])
 
     def rank_candidates(
         self,
         query_id: str,
         candidates: Sequence[BerthRecallCandidate],
+        query: VesselQuerySpec | None = None,
+        context: RankingContext | VesselQuerySpec | None = None,
+        reference_ts: int | float | None = None,
     ) -> YieldRankReport:
         if not candidates:
             return YieldRankReport(
@@ -147,7 +290,8 @@ class DockYieldRanker:
                 temperature=self.temperature,
                 ranked_candidates=[],
             )
-        logits = [self.candidate_logit(c) for c in candidates]
+        effective_context = self.build_context(query=query, context=context, reference_ts=reference_ts)
+        logits = [self.candidate_logit(c, effective_context) for c in candidates]
         scaled_logits = [x / self.temperature for x in logits]
         lse_val = stable_logsumexp(scaled_logits)
         probs = stable_softmax(logits, temperature=self.temperature)
@@ -167,6 +311,7 @@ class DockYieldRanker:
                     yield_probability=prob,
                     rrf_fused_score=cand.rrf_fused_score,
                     final_rank=idx,
+                    score_components=self.score_components(cand, effective_context),
                 )
             )
         return YieldRankReport(

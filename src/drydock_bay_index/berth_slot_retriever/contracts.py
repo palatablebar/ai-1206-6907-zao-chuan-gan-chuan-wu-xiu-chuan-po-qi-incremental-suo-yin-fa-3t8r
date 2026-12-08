@@ -41,6 +41,7 @@ class BerthRecallCandidate:
     tag_overlap_ratio: float
     typhoon_blocked: bool = False
     blocking_reasons: tuple[str, ...] = ()
+    yield_index: float = 50.0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -55,6 +56,12 @@ class BerthRecallCandidate:
             "condition_rank": self.condition_rank,
             "ips_weight": round(self.ips_weight, 6),
             "rrf_fused_score": round(self.rrf_fused_score, 6),
+            "draft_margin_m": round(self.draft_margin_m, 4),
+            "keel_margin_tpm": round(self.keel_margin_tpm, 4),
+            "crane_margin_t": round(self.crane_margin_t, 4),
+            "humidity_headroom": round(self.humidity_headroom, 4),
+            "tag_overlap_ratio": round(self.tag_overlap_ratio, 6),
+            "yield_index": round(self.yield_index, 2),
             "typhoon_blocked": self.typhoon_blocked,
             "blocking_reasons": list(self.blocking_reasons),
         }

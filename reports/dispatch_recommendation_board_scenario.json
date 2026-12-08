@@ -1,0 +1,261 @@
+{
+  "mode": "board",
+  "ingest_summary": {
+    "stream_batch_id": "delta-20261206-0800",
+    "total_received": 9,
+    "accepted_count": 5,
+    "quarantined_count": 4,
+    "duplicate_count": 1,
+    "canonical_vessels": [
+      "IMO-9412881",
+      "IMO-9530174",
+      "IMO-9684210",
+      "IMO-9721009",
+      "IMO-9811442"
+    ]
+  },
+  "index": {
+    "segment_id": "seg-w49-board",
+    "generation_id": "gen-20261206-0002",
+    "config_hash": "222878b6de469cce",
+    "live_slots": 5,
+    "purged_tombstones": 0,
+    "term_count": 32
+  },
+  "publish": {
+    "ok": true,
+    "generation_id": "gen-20261206-0002",
+    "version": 2,
+    "config_hash": "c1bcfd66390f1f7e"
+  },
+  "typhoon_revocation": {
+    "batch_id": "TYPHOON-MANGKHUT-REV-20261206",
+    "applied_count": 3,
+    "applied_notice_ids": [
+      "REV-TYPHOON-01",
+      "REV-GATE-02",
+      "REV-GATE-ADJACENT"
+    ]
+  },
+  "before_rollback": {
+    "order": [
+      "SLOT-3A-W49"
+    ],
+    "blocked_slots": {
+      "SLOT-1A-W49": [
+        "REVOKED:REV-TYPHOON-01:typhoon_delay"
+      ]
+    },
+    "query_context": {
+      "reference_ts": 1765000000,
+      "urgency_horizon_s": 259200.0,
+      "urgency": 0.768519,
+      "coating_order": true
+    }
+  },
+  "concurrency_drill": {
+    "performed": true,
+    "concurrent_winning_rollback_ok": true,
+    "concurrent_winning_version": 3,
+    "rejected_rollback": {
+      "ok": false,
+      "status_code": "STALE_GENERATION_VERSION",
+      "actual_version": 3,
+      "typhoon_revocation_preserved": true,
+      "reverted_tombstones": [],
+      "active_typhoon_notice_ids": [
+        "REV-TYPHOON-01",
+        "REV-GATE-ADJACENT",
+        "REV-GATE-02"
+      ]
+    },
+    "slot_1a_still_blocked_after_rejection": true,
+    "recheck_blocked_slots": {
+      "SLOT-1A-W49": [
+        "REVOKED:REV-TYPHOON-01:typhoon_delay"
+      ]
+    }
+  },
+  "successful_rollback": {
+    "ok": true,
+    "action": "ROLLBACK",
+    "generation_id": "gen-20261206-0002",
+    "previous_generation_id": "gen-20261206-0001",
+    "version": 4,
+    "config_hash": "c1bcfd66390f1f7e",
+    "status_code": "GENERATION_ROLLED_BACK",
+    "invalidated_modules": [
+      "keel_block_inv_idx",
+      "berth_slot_retriever"
+    ],
+    "detail": "typhoon track shifted east; lift KROSA DOCK-1A notice; gate overhaul stays",
+    "revocation_lift_voucher_hash": "ad74b54e8b18b1f9f48729ae84c6e366d46ea54463f4cfdafe28cf396413589b",
+    "revocation_lift_persist_status": "PERSISTED_ATOMIC",
+    "reverted_tombstones": [
+      "REV-TYPHOON-01"
+    ],
+    "typhoon_batch_rollback_applied": true,
+    "typhoon_revocation_preserved": false,
+    "active_typhoon_notice_ids": [
+      "REV-GATE-ADJACENT",
+      "REV-GATE-02"
+    ]
+  },
+  "cache_proof": {
+    "first_post_rollback_cache_hit": false,
+    "second_same_query_cache_hit": true,
+    "retriever_epoch": "gen-20261206-0002@4"
+  },
+  "active_restrictions": [
+    {
+      "notice_id": "REV-GATE-ADJACENT",
+      "batch_id": "TYPHOON-MANGKHUT-REV-20261206",
+      "reason": "gate_overhaul",
+      "bay_id": "DOCK-2B",
+      "slot_id": "",
+      "start_ts": 1765086400,
+      "end_ts": 1765172800,
+      "typhoon_name": "",
+      "severity": "INFO",
+      "active": true
+    },
+    {
+      "notice_id": "REV-GATE-02",
+      "batch_id": "TYPHOON-MANGKHUT-REV-20261206",
+      "reason": "gate_overhaul",
+      "bay_id": "DOCK-3B",
+      "slot_id": "",
+      "start_ts": 1765172800,
+      "end_ts": 1765259200,
+      "typhoon_name": "",
+      "severity": "AMBER",
+      "active": true
+    }
+  ],
+  "board": {
+    "board_id": "BOARD-TYPHOON-REROUTE-20261206",
+    "title": "台风改道回滚后干船坞泊期调度推荐榜单",
+    "scenario": "typhoon-track-shifted-post-rollback",
+    "query_id": "Q-TYPHOON-REROUTE-BOARD",
+    "reference_ts": 1765000000,
+    "urgency_horizon_s": 259200,
+    "urgency": 0.7685,
+    "coating_order": true,
+    "generation_id": "gen-20261206-0002",
+    "generation_version": 4,
+    "config_hash": "c1bcfd66390f1f7e",
+    "rollback_status": "GENERATION_ROLLED_BACK",
+    "target_generation_id": "gen-20261206-0002",
+    "lifted_notice_ids": [
+      "REV-TYPHOON-01"
+    ],
+    "active_restrictions": [
+      {
+        "notice_id": "REV-GATE-ADJACENT",
+        "batch_id": "TYPHOON-MANGKHUT-REV-20261206",
+        "reason": "gate_overhaul",
+        "bay_id": "DOCK-2B",
+        "slot_id": "",
+        "start_ts": 1765086400,
+        "end_ts": 1765172800,
+        "typhoon_name": "",
+        "severity": "INFO",
+        "active": true
+      },
+      {
+        "notice_id": "REV-GATE-02",
+        "batch_id": "TYPHOON-MANGKHUT-REV-20261206",
+        "reason": "gate_overhaul",
+        "bay_id": "DOCK-3B",
+        "slot_id": "",
+        "start_ts": 1765172800,
+        "end_ts": 1765259200,
+        "typhoon_name": "",
+        "severity": "AMBER",
+        "active": true
+      }
+    ],
+    "cache_hit_on_requery": false,
+    "headline": "首选 SLOT-1A-W49（DOCK-1A）：涂装单开工紧迫度 u=0.77，本泊湿度余量 +10.0pct（产值指数 74.9）；高收益泊位 SLOT-3A-W49（DOCK-3A，产值指数 85.6）湿度余量仅 +7.0pct。按紧迫度加权后湿度/产值权重为 0.65/0.35，湿度余量优势压过产值能力差距，精排第 1、榜单推荐分 91.2。",
+    "generated_by": "drydock_bay_index.dispatch_board",
+    "candidate_count": 2,
+    "rows": [
+      {
+        "rank": 1,
+        "slot_id": "SLOT-1A-W49",
+        "bay_id": "DOCK-1A",
+        "canonical_vessel_id": "IMO-9412881",
+        "query_id": "Q-TYPHOON-REROUTE-BOARD",
+        "fine_rank": 1,
+        "fine_logit": 13.400044,
+        "yield_probability": 0.6378708,
+        "yield_index": 74.89,
+        "yield_score": 0.7489,
+        "humidity_headroom": 10.0,
+        "humidity_score": 1.0,
+        "urgency": 0.7685,
+        "coating_order": true,
+        "humidity_coefficient": 1.022454,
+        "tradeoff_humidity_weight": 0.6495,
+        "tradeoff_yield_weight": 0.3505,
+        "recommendation_score": 91.2,
+        "typhoon_blocked": false,
+        "blocking_reasons": [],
+        "recommendation_reason": "第1推荐 SLOT-1A-W49（DOCK-1A，船舶 IMO-9412881）：该问单命中涂装工序标签，属临近开工的涂装单，开工时刻 1765060000 相对调度基准 1765000000 的开工紧迫度 u=0.77（约 77%）。泊位产值指数 74.9/100（由坞室尺度、吃水、龙骨载荷、吊机与拖轮能力归一），产值能力居中；泊位涂装湿度上限与订单限值之差为 +10.0 个百分点，湿度余量充足，可压低喷砂后涂装窗口的返锈/流挂风险。按紧迫度权衡后榜单权重为湿度 0.65 / 产值 0.35；精排湿度项有效系数升至 1.022（每 1 个 RH 百分点余量），本泊湿度余量 +10.0 个百分点贡献精排 logit +10.225。综合精排 logit=13.400。 该泊期正是台风改道回滚后解除防台滞港墓碑的档期，半开窗口与本问单重叠且当前无仍有效防台限制命中。"
+      },
+      {
+        "rank": 2,
+        "slot_id": "SLOT-3A-W49",
+        "bay_id": "DOCK-3A",
+        "canonical_vessel_id": "IMO-9684210",
+        "query_id": "Q-TYPHOON-REROUTE-BOARD",
+        "fine_rank": 2,
+        "fine_logit": 12.692376,
+        "yield_probability": 0.3621292,
+        "yield_index": 85.61,
+        "yield_score": 0.8561,
+        "humidity_headroom": 7.0,
+        "humidity_score": 0.7,
+        "urgency": 0.7685,
+        "coating_order": true,
+        "humidity_coefficient": 1.022454,
+        "tradeoff_humidity_weight": 0.6495,
+        "tradeoff_yield_weight": 0.3505,
+        "recommendation_score": 75.47,
+        "typhoon_blocked": false,
+        "blocking_reasons": [],
+        "recommendation_reason": "第2推荐 SLOT-3A-W49（DOCK-3A，船舶 IMO-9684210）：该问单命中涂装工序标签，属临近开工的涂装单，开工时刻 1765060000 相对调度基准 1765000000 的开工紧迫度 u=0.77（约 77%）。泊位产值指数 85.6/100（由坞室尺度、吃水、龙骨载荷、吊机与拖轮能力归一），属高收益泊位，优先承接高产值工程可保住产值；泊位涂装湿度上限与订单限值之差为 +7.0 个百分点，湿度余量充足，可压低喷砂后涂装窗口的返锈/流挂风险。按紧迫度权衡后榜单权重为湿度 0.65 / 产值 0.35；精排湿度项有效系数升至 1.022（每 1 个 RH 百分点余量），本泊湿度余量 +7.0 个百分点贡献精排 logit +7.157。综合精排 logit=12.692。"
+      }
+    ],
+    "excluded_slots": []
+  },
+  "board_markdown": "# 台风改道回滚后干船坞泊期调度推荐榜单\n\n- 榜单编号：`BOARD-TYPHOON-REROUTE-20261206`\n- 场景：typhoon-track-shifted-post-rollback\n- 问单：`Q-TYPHOON-REROUTE-BOARD`\n- 目标世代：`gen-20261206-0002`（生效指针 `gen-20261206-0002` v4，config_hash `c1bcfd66390f1f7e`）\n- 回滚状态：GENERATION_ROLLED_BACK\n- 开工紧迫度：u=0.77（基准时刻 1765000000，紧迫窗口 259200s）；涂装单：是\n- 本次随回滚解除的防台通知：`REV-TYPHOON-01`\n- 仍有效的防台限制：REV-GATE-ADJACENT@DOCK-2B[1765086400,1765172800)/gate_overhaul；REV-GATE-02@DOCK-3B[1765172800,1765259200)/gate_overhaul\n- 回滚后同一问单重检索缓存命中：否（旧召回已失效，按目标世代与现行限制重排）\n\n> 调度结论：首选 SLOT-1A-W49（DOCK-1A）：涂装单开工紧迫度 u=0.77，本泊湿度余量 +10.0pct（产值指数 74.9）；高收益泊位 SLOT-3A-W49（DOCK-3A，产值指数 85.6）湿度余量仅 +7.0pct。按紧迫度加权后湿度/产值权重为 0.65/0.35，湿度余量优势压过产值能力差距，精排第 1、榜单推荐分 91.2。\n\n## 推荐榜单\n\n| 榜单名次 | 泊期 | 泊位 | 船舶 | 精排名次 | 精排 logit | 产值指数 | 湿度余量(pct) | 紧迫度 | 湿度/产值权重 | 推荐分 |\n|---:|---|---|---|---:|---:|---:|---:|---:|---|---:|\n| 1 | `SLOT-1A-W49` | DOCK-1A | IMO-9412881 | 1 | 13.400 | 74.9 | +10.0 | 0.77 | 0.65/0.35 | 91.2 |\n| 2 | `SLOT-3A-W49` | DOCK-3A | IMO-9684210 | 2 | 12.692 | 85.6 | +7.0 | 0.77 | 0.65/0.35 | 75.5 |\n\n## 逐行推荐理由\n\n### 1. `SLOT-1A-W49`（DOCK-1A）\n\n第1推荐 SLOT-1A-W49（DOCK-1A，船舶 IMO-9412881）：该问单命中涂装工序标签，属临近开工的涂装单，开工时刻 1765060000 相对调度基准 1765000000 的开工紧迫度 u=0.77（约 77%）。泊位产值指数 74.9/100（由坞室尺度、吃水、龙骨载荷、吊机与拖轮能力归一），产值能力居中；泊位涂装湿度上限与订单限值之差为 +10.0 个百分点，湿度余量充足，可压低喷砂后涂装窗口的返锈/流挂风险。按紧迫度权衡后榜单权重为湿度 0.65 / 产值 0.35；精排湿度项有效系数升至 1.022（每 1 个 RH 百分点余量），本泊湿度余量 +10.0 个百分点贡献精排 logit +10.225。综合精排 logit=13.400。 该泊期正是台风改道回滚后解除防台滞港墓碑的档期，半开窗口与本问单重叠且当前无仍有效防台限制命中。\n\n### 2. `SLOT-3A-W49`（DOCK-3A）\n\n第2推荐 SLOT-3A-W49（DOCK-3A，船舶 IMO-9684210）：该问单命中涂装工序标签，属临近开工的涂装单，开工时刻 1765060000 相对调度基准 1765000000 的开工紧迫度 u=0.77（约 77%）。泊位产值指数 85.6/100（由坞室尺度、吃水、龙骨载荷、吊机与拖轮能力归一），属高收益泊位，优先承接高产值工程可保住产值；泊位涂装湿度上限与订单限值之差为 +7.0 个百分点，湿度余量充足，可压低喷砂后涂装窗口的返锈/流挂风险。按紧迫度权衡后榜单权重为湿度 0.65 / 产值 0.35；精排湿度项有效系数升至 1.022（每 1 个 RH 百分点余量），本泊湿度余量 +7.0 个百分点贡献精排 logit +7.157。综合精排 logit=12.692。\n\n## 权衡规则说明\n\n1. 产值指数由坞室长宽包络、最大吃水、龙骨墩位载荷、门座吊机、岸电与拖轮能力按固定权重归一到 0..100，代表高收益泊位保住产值的能力。\n2. 湿度余量 = 泊位涂装湿度上限 − 问单涂装湿度限值（RH 百分点）；精排 logit 以正系数纳入该项，仅改变湿度余量即可改变涂装单精排得分。\n3. 涂装单的湿度系数随开工紧迫度 u 线性放大（基础系数 ×(1+2.5u)）；榜单展示权重为 w_humidity=0.15+0.65u、w_yield=1−w_humidity，越临近开工越优先湿度余量，远期档期则让高收益泊位的产值能力主导。\n4. 回滚成功后索引/召回缓存按世代刻度强制失效，同一问单只按目标世代档期与仍处于 active 的台风/坞门检修半开窗口限制重排。\n",
+  "artifacts": {
+    "json": "/workspace/reports/dispatch_recommendation_board.json",
+    "markdown": "/workspace/reports/dispatch_recommendation_board.md"
+  },
+  "audit_ledger": {
+    "active_config_hash": "c1bcfd66390f1f7e",
+    "cache_valid": true,
+    "voucher_count": 5,
+    "chain_verified": true,
+    "chain_errors": [],
+    "invalidated_config_hashes": [],
+    "latest_voucher": {
+      "seq_no": 5,
+      "action": "REVOKE",
+      "generation_id": "gen-20261206-0002",
+      "version": 4,
+      "config_hash": "c1bcfd66390f1f7e",
+      "affected_slots": [
+        "REV-TYPHOON-01"
+      ],
+      "operator": "typhoon-duty-officer",
+      "reason": "typhoon reroute lifts revocation notices: REV-TYPHOON-01",
+      "prev_hash": "f4c7828c6070d06adfd3f9b17775fad8ab1755d02567747855a99a667d9567b8",
+      "voucher_hash": "ad74b54e8b18b1f9f48729ae84c6e366d46ea54463f4cfdafe28cf396413589b",
+      "stale_after_config_change": false
+    }
+  },
+  "sqlite_degraded": false
+}

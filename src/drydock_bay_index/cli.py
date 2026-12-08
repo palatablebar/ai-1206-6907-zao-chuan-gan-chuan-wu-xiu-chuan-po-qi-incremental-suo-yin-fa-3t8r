@@ -48,6 +48,27 @@ def _build_parser() -> argparse.ArgumentParser:
     rb_p.add_argument("--target-gen-id", required=True)
     rb_p.add_argument("--expected-version", type=int, required=True)
     rb_p.add_argument("--typhoon-batch-id", default=None)
+    rb_p.add_argument(
+        "--lift-notice",
+        action="append",
+        default=None,
+        help="回滚成功后选择性解除的防台通知 ID（可多次传入）",
+    )
+
+    board_p = sub.add_parser(
+        "board",
+        help="复现台风改道回滚场景并输出带推荐理由的调度榜单（JSON+Markdown）",
+    )
+    board_p.add_argument(
+        "--output-dir",
+        default=str(Path(__file__).resolve().parents[2] / "reports"),
+        help="榜单 JSON/Markdown 输出目录（默认仓库 reports/）",
+    )
+    board_p.add_argument("--reference-ts", type=int, default=1765000000)
+    board_p.add_argument("--urgency-horizon-seconds", type=int, default=3 * 24 * 3600)
+    board_p.add_argument("--target-gen-id", default="gen-20261206-0002")
+    board_p.add_argument("--no-drill", action="store_true", help="跳过并发回滚被拒演练")
+    board_p.add_argument("--stdout-only", action="store_true", help="只打印 JSON，不落盘榜单文件")
 
     eval_p = sub.add_parser("eval", help="运行离线检索评测套件")
     eval_p.add_argument("--input", required=True, help="评测查询 JSON 文件路径")
@@ -131,9 +152,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 target_gen_id=args.target_gen_id,
                 expected_version=args.expected_version,
                 typhoon_batch_id=args.typhoon_batch_id,
+                lift_notice_ids=args.lift_notice,
             )
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result["ok"] else 2
+
+        if args.command == "board":
+            result = dispatcher.run_board_scenario(
+                output_dir=None if args.stdout_only else args.output_dir,
+                include_concurrency_drill=not args.no_drill,
+                reference_ts=args.reference_ts,
+                urgency_horizon_s=float(args.urgency_horizon_seconds),
+                target_generation_id=args.target_gen_id,
+                write_artifacts=not args.stdout_only,
+            )
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
 
         if args.command == "eval":
             payload = json.loads(Path(args.input).read_text(encoding="utf-8"))

@@ -36,6 +36,7 @@
 │   ├── typhoon_delay_revoker/
 │   ├── berth_slot_retriever/
 │   ├── dock_yield_ranker/
+│   ├── dispatch_board/
 │   ├── dock_gen_controller/
 │   ├── drydock_audit_store/
 │   └── dock_eval_harness/
@@ -54,9 +55,35 @@ PYTHONPATH=src python3 -m drydock_bay_index.cli demo
 # 运行脏数据、台风撤单、乐观锁冲突与只读降级演示
 PYTHONPATH=src python3 -m drydock_bay_index.cli degraded
 
+# 台风改道后：复现并发回滚被拒（防台撤单仍生效）→ 成功回滚 → 旧召回失效 →
+# 同一问单按目标世代档期与仍有效防台限制重排，输出带中文推荐理由的榜单
+PYTHONPATH=src python3 -m drydock_bay_index.cli board
+# 产物：reports/dispatch_recommendation_board.{json,md} 与
+#       reports/dispatch_recommendation_board_scenario.json（含并发演练与缓存证据）
+# 可选：--output-dir DIR、--reference-ts TS、--urgency-horizon-seconds S、--no-drill、--stdout-only
+
 # 启动 HTTP JSON API 服务（默认监听 0.0.0.0:8000）
 PYTHONPATH=src python3 -m drydock_bay_index.cli serve --host 0.0.0.0 --port 8000
 ```
+
+## 回滚后调度推荐榜单（产值 × 湿度余量 × 开工紧迫度）
+
+`cli board` / `POST /api/v1/dispatch/board` 串联完整故事线并产出榜单：
+
+1. 清洗 W49 泊期增量、别名归一、构建吃水/龙骨倒排段并发布目标世代 `gen-20261206-0002`；
+2. 应用台风 KROSA 滞港（`REV-TYPHOON-01` @ DOCK-1A/SLOT-1A-W49）与坞门检修墓碑；
+3. 同一涂装问单预热召回缓存，回滚前 `SLOT-1A-W49` 被半开窗墓碑阻断；
+4. **并发回滚演练**：另一路世代回滚先赢得 `BEGIN IMMEDIATE` 乐观锁（版本 +1），调度侧携带旧版本的“世代回滚 + 整批撤单回滚”被拒（`STALE_GENERATION_VERSION`）。此时编排器先做锁校验、后动墓碑，因此三块防台撤单墓碑全部保持 active，`SLOT-1A-W49` 仍被阻断——**并发回滚被拒时防台撤单仍须生效**；
+5. 以最新版本成功回滚到目标世代，仅选择性解除 `REV-TYPHOON-01`（台风改道重开 DOCK-1A），`REV-GATE-02` / `REV-GATE-ADJACENT` 坞门检修限制继续有效；
+6. 控制器对索引/召回缓存执行世代刻度强制失效，召回缓存键额外包含 `config_hash + generation_epoch + 撤单修订号 + 问单指纹`；同一问单首次重检索 `cache_hit=false`，只按目标世代档期与仍 active 的防台限制重排。
+
+精排权衡（`dock_yield_ranker` + `dispatch_board`）：
+
+- **产值项**：`yield_index` 由坞室长宽包络、最大吃水、龙骨载荷、吊机、岸电与拖轮能力归一到 0..100，高收益泊位保住产值；
+- **湿度项**：`humidity_headroom = 泊位涂装湿度上限 − 问单涂装湿度限值`（RH 百分点）以正系数进入精排 logit——**只改变湿度余量也必然改变涂装单精排得分/名次**；
+- **紧迫度加权**：`u = clip(1 − (start_ts − reference_ts)/horizon, 0, 1)`；涂装单（命中 `hull_blasting`/`anti_fouling` 等标签或显式标记）的湿度系数按 `基础系数 ×(1 + urgency_boost·u)` 放大，榜单展示权重 `w_humidity = 0.15 + 0.65u`、`w_yield = 1 − w_humidity`；越临近开工越偏向湿度余量，远期档期由高收益泊位产值主导。
+
+样例榜单结论（基准时刻 `1765000000`、问单开工 `1765060000`，u≈0.77）：首选回滚重开的 `SLOT-1A-W49`（DOCK-1A，湿度余量 +10.0pct，产值指数 74.9，精排第 1，推荐分 91.2），次选高收益泊位 `SLOT-3A-W49`（DOCK-3A，产值指数 85.6，湿度余量 +7.0pct，推荐分 75.5）；每行均在 Markdown/JSON 榜单中写明中文推荐理由与权衡明细。
 
 ## 容器启动
 

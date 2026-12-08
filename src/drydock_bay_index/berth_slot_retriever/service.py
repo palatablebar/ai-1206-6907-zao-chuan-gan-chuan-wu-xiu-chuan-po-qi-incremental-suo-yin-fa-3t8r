@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from typing import Mapping, Sequence
 
-from drydock_bay_index.keel_block_inv_idx.contracts import IndexedBaySlot
+from drydock_bay_index.keel_block_inv_idx.contracts import BaySpec, IndexedBaySlot
 from drydock_bay_index.keel_block_inv_idx.service import KeelBlockInvertedIndex
 from drydock_bay_index.typhoon_delay_revoker.service import TyphoonDelayRevoker
 
@@ -12,6 +12,49 @@ from .contracts import (
     BerthRecallResult,
     VesselQuerySpec,
 )
+
+
+# 泊位产值能力（高收益泊位）归一化模型：以船队物理上限为分母，输出 0..100 产值指数。
+# 高尺度/大吊机/大墩位泊位可承接高产值大船工程，回滚榜单用它与湿度余量做紧迫度权衡。
+YIELD_CAPACITY_REFERENCE: dict[str, tuple[float, float]] = {
+    "max_length_m": (395.0, 0.22),
+    "max_beam_m": (66.0, 0.12),
+    "max_draft_m": (18.2, 0.22),
+    "keel_capacity_tpm": (255.0, 0.18),
+    "crane_tonnage": (600.0, 0.18),
+    "shore_power_kv": (10.0, 0.04),
+    "tug_slots": (6.0, 0.04),
+}
+
+
+def compute_berth_yield_index(bay: BaySpec) -> float:
+    """根据坞室/吃水/龙骨载荷/吊机/岸电/拖轮能力计算确定性泊位产值指数（0..100）。"""
+    total = 0.0
+    for field_name, (reference, weight) in YIELD_CAPACITY_REFERENCE.items():
+        value = float(getattr(bay, field_name))
+        ratio = max(0.0, min(1.0, value / reference)) if reference > 0 else 0.0
+        total += weight * ratio
+    return round(100.0 * total, 4)
+
+
+def _query_fingerprint(query: VesselQuerySpec) -> str:
+    tags = ",".join(sorted(str(t).strip().lower() for t in query.work_tags if str(t).strip()))
+    return "|".join(
+        [
+            f"L{query.vessel_length_m:.3f}",
+            f"B{query.vessel_beam_m:.3f}",
+            f"D{query.draft_m:.3f}",
+            f"K{query.keel_load_tpm:.3f}",
+            f"C{query.required_crane_t:.3f}",
+            f"S{query.required_shore_kv:.3f}",
+            f"H{query.coating_humidity_limit:.3f}",
+            f"T{query.tugs_needed}",
+            f"w{query.desired_start_ts}",
+            f"e{query.desired_end_ts}",
+            f"k{query.top_k}",
+            f"tags={tags}",
+        ]
+    )
 
 
 def _cosine_similarity(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
@@ -72,6 +115,7 @@ class BerthSlotRetriever:
         self.w_condition = float(w_condition)
         self.min_propensity = float(min_propensity)
         self._config_hash = config_hash
+        self._generation_epoch = "generation:init"
         self._cache_valid = True
         self._recall_cache: dict[str, BerthRecallResult] = {}
 
@@ -83,15 +127,34 @@ class BerthSlotRetriever:
     def cache_valid(self) -> bool:
         return self._cache_valid
 
+    @property
+    def generation_epoch(self) -> str:
+        return self._generation_epoch
+
+    def clear_recall_cache(self) -> int:
+        """无条件清空旧召回缓存（世代回滚/切换后保证旧召回不得继续服务同一问单）。"""
+        cleared = len(self._recall_cache)
+        self._recall_cache.clear()
+        self._cache_valid = False
+        return cleared
+
+    def mark_generation_epoch(self, generation_id: str, version: int) -> None:
+        """登记当前生效世代刻度并使该刻度之前的全部召回缓存失效。"""
+        self._generation_epoch = f"{generation_id}@{int(version)}"
+        self.clear_recall_cache()
+
     def invalidate_by_config_hash(
         self,
         new_config_hash: str,
         rrf_k: float | None = None,
         w_rule: float | None = None,
         w_condition: float | None = None,
+        *,
+        force: bool = False,
     ) -> bool:
         if (
-            new_config_hash == self._config_hash
+            not force
+            and new_config_hash == self._config_hash
             and rrf_k is None
             and w_rule is None
             and w_condition is None
@@ -147,7 +210,10 @@ class BerthSlotRetriever:
         return 0.65 * cos_sim + 0.35 * jaccard
 
     def retrieve(self, query: VesselQuerySpec, include_blocked: bool = False) -> BerthRecallResult:
-        cache_key = f"{self._config_hash}|{query.query_id}|{query.desired_start_ts}|{query.desired_end_ts}|{include_blocked}"
+        cache_key = (
+            f"{self._config_hash}|{self._generation_epoch}|rev{self._revoker.revision}|"
+            f"{query.query_id}|{include_blocked}|{_query_fingerprint(query)}"
+        )
         if self._cache_valid and cache_key in self._recall_cache:
             cached = self._recall_cache[cache_key]
             return BerthRecallResult(
@@ -246,6 +312,7 @@ class BerthSlotRetriever:
                     tag_overlap_ratio=tag_ratio,
                     typhoon_blocked=bool(reasons),
                     blocking_reasons=reasons,
+                    yield_index=compute_berth_yield_index(bay),
                 )
             )
 
